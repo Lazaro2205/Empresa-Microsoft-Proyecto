@@ -1,0 +1,141 @@
+hola profes, les dejo la base de datos de mongo, esta hecha en MongoSH:
+
+//crear la base
+use empresa_mongo;
+
+// --------------------------------------------------
+// CREACIÓN DE ÍNDICES
+// --------------------------------------------------
+db.empleados.createIndex({ dni: 1 }, { unique: true });
+db.empleados.createIndex({ correo: 1 }, { unique: true });
+db.clientes.createIndex({ correo: 1 }, { unique: true });
+db.productos.createIndex({ nombre: 1 });
+db.ventas.createIndex({ id_cliente: 1, fecha_venta: -1 });
+db.productos.createIndex({ categoria: 1 });
+db.proveedores.createIndex({ correo: 1 }, { unique: true });
+
+// --------------------------------------------------
+// EMPLEADOS
+// --------------------------------------------------
+db.empleados.insertMany([
+  {
+    nombre: "Juan Perez",
+    dni: "12345678",
+    fecha_nacimiento: ISODate("1990-05-10"),
+    correo: "juan.perez@empresa.com",
+    activo: true
+  },
+  {
+    nombre: "Ana Lopez",
+    dni: "87654321",
+    fecha_nacimiento: ISODate("1992-08-22"),
+    correo: "ana@empresa.com",
+    activo: true
+  },
+  {
+    nombre: "Luis Gomez",
+    dni: "11223344",
+    fecha_nacimiento: ISODate("1988-01-15"),
+    correo: "luis@empresa.com",
+    activo: false
+  },
+  {
+    nombre: "María Pérez",
+    dni: "40123456",
+    fecha_nacimiento: ISODate("1995-03-10"),
+    correo: "maria.perez@empresa.com",
+    activo: true
+  }
+]);
+
+// --------------------------------------------------
+// DEPARTAMENTOS
+// --------------------------------------------------
+db.departamentos.insertMany([
+  { nombre: "Ventas", presupuesto: 50000.0 },
+  { nombre: "IT", presupuesto: 75000.0 },
+  { nombre: "Recursos Humanos", presupuesto: 30000.0 }
+]);
+
+// --------------------------------------------------
+// RELACIÓN EMPLEADO - DEPARTAMENTO
+// (Usamos referencias con ObjectId dinámico)
+// --------------------------------------------------
+const empleados = db.empleados.find().toArray();
+const departamentos = db.departamentos.find().toArray();
+
+db.empleado_por_departamento.insertMany([
+  {
+    id_empleado: empleados[0]._id,
+    id_departamento: departamentos[0]._id,
+    fecha_asignacion: ISODate("2023-01-01")
+  },
+  {
+    id_empleado: empleados[1]._id,
+    id_departamento: departamentos[1]._id,
+    fecha_asignacion: ISODate("2023-02-15")
+  }
+]);
+
+// --------------------------------------------------
+// PRODUCTOS
+// --------------------------------------------------
+db.productos.insertMany([
+  { nombre: "Laptop", precio: 1000.0, categoria: "Electrónica" },
+  { nombre: "Mouse", precio: 20.0, categoria: "Accesorios" },
+  { nombre: "Teclado", precio: 50.0, categoria: "Accesorios" }
+]);
+
+// --------------------------------------------------
+// CLIENTES
+// --------------------------------------------------
+db.clientes.insertMany([
+  {
+    nombre: "Carlos Ruiz",
+    correo: "carlos@gmail.com",
+    telefono: "1122334455",
+    direccion: "Av. Siempre Viva 742"
+  },
+  {
+    nombre: "Maria Diaz",
+    correo: "maria@gmail.com",
+    telefono: "2233445566",
+    direccion: "Calle Los Olmos 123"
+  }
+]);
+
+// --------------------------------------------------
+// PROVEEDORES
+// --------------------------------------------------
+db.proveedores.insertMany([
+  { nombre: "TechWorld", correo: "ventas@techworld.com", telefono: "1144556677" },
+  { nombre: "CompuPlus", correo: "contacto@compuplus.com", telefono: "1166778899" }
+]);
+
+// --------------------------------------------------
+// VENTAS (con detalle embebido)
+// --------------------------------------------------
+const cliente1 = db.clientes.findOne({ correo: "carlos@gmail.com" });
+const prodLaptop = db.productos.findOne({ nombre: "Laptop" });
+const prodMouse = db.productos.findOne({ nombre: "Mouse" });
+
+db.ventas.insertOne({
+  id_cliente: cliente1._id,
+  fecha_venta: ISODate("2023-04-01T10:30:00Z"),
+  total: 1070.0,
+  detalle: [
+    { id_producto: prodLaptop._id, cantidad: 1, precio_unitario: 1000.0 },
+    { id_producto: prodMouse._id, cantidad: 1, precio_unitario: 20.0 }
+  ],
+  sucursal_id: null
+});
+
+// --------------------------------------------------
+// SOPORTE TÉCNICO
+// --------------------------------------------------
+db.soporte_tecnico.insertOne({
+  id_cliente: cliente1._id,
+  fecha_apertura: ISODate("2023-04-05T09:00:00Z"),
+  estado: "Abierto",
+  descripcion: "Problema con laptop"
+});
