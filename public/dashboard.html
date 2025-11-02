@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Microsoft Empresa</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dashboard">
+  <nav class="topbar">
+    <div class="logo-bar">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" alt="logo">
+      <span>Panel de Administración</span>
+    </div>
+    <button id="logout">Cerrar sesión</button>
+    <button onclick="cambiarDB('mysql')">Usar MySQL</button>
+    <button onclick="cambiarDB('mongo')">Usar MongoDB</button>
+  </nav>
+
+  <main>
+    <section>
+      <h2>Panel de Empleados</h2>
+      <table id="empleados">
+        <thead>
+          <tr><th>ID</th><th>Nombre</th><th>Foto</th><th>DNI</th><th>Correo</th><th>Activo</th></tr>
+        </thead>
+        <tbody id="tbodyEmpleados"></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Panel de Productos</h2>
+      <table id="productos">
+        <thead>
+          <tr><th>ID</th><th>Nombre</th><th>Imagen</th><th>Precio</th><th>Categoría</th></tr>
+        </thead>
+        <tbody id="tbodyProductos"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- ✅ NOTA: agregamos type="module" para habilitar await -->
+  <script type="module">
+    async function cargarDatos() {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        window.location.href = "/login.html";
+        return;
+      }
+
+      try {
+        // 🔹 Obtener empleados y productos al mismo tiempo
+        const [empleados, productos] = await Promise.all([
+          fetch("/empleados", { headers: { Authorization: "Bearer " + token } }).then(r => r.json()),
+          fetch("/productos", { headers: { Authorization: "Bearer " + token } }).then(r => r.json())
+        ]);
+
+        // 🔹 Mostrar empleados
+        const tbodyEmp = document.querySelector("#empleados tbody");
+        tbodyEmp.innerHTML = "";
+        empleados.forEach(emp => {
+          const foto = {
+            "Juan Perez": "img/juan.png",
+            "Ana Lopez": "img/ana.png",
+            "Luis Gomez": "img/luis.png",
+            "María Pérez": "img/maria.png"
+          }[emp.nombre] || "img/default.png";
+
+          const activo = emp.activo ? "Sí" : "No";
+
+          tbodyEmp.innerHTML += `
+            <tr>
+              <td>${emp.id_empleado}</td>
+              <td>${emp.nombre}</td>
+              <td><img src="${foto}" alt="${emp.nombre}" width="60" height="60" style="border-radius:50%;"></td>
+              <td>${emp.dni}</td>
+              <td>${emp.correo}</td>
+              <td>${activo}</td>
+            </tr>`;
+        });
+
+        // 🔹 Mostrar productos
+        const tbodyProd = document.querySelector("#productos tbody");
+        tbodyProd.innerHTML = "";
+        productos.forEach(prod => {
+          const imagen = {
+            "Laptop": "img/laptop.png",
+            "Mouse": "img/mouse.png",
+            "Teclado": "img/teclado.png"
+          }[prod.nombre] || "img/default-product.png";
+
+          tbodyProd.innerHTML += `
+            <tr>
+              <td>${prod.id_producto}</td>
+              <td>${prod.nombre}</td>
+              <td><img src="${imagen}" alt="${prod.nombre}" width="60" height="60"></td>
+              <td>$${Number(prod.precio).toFixed(2)}</td>
+              <td>${prod.categoria || "Sin categoría"}</td>
+            </tr>`;
+        });
+
+      } catch (error) {
+        console.error("Error al cargar los datos:", error);
+        alert("Error al cargar datos. Verifique la conexión o el token.");
+      }
+    }
+
+    // 🔹 Botón de logout
+    document.getElementById("logout").addEventListener("click", () => {
+      localStorage.removeItem("token");
+      window.location.href = "/";
+    });
+
+    // 🔹 Ejecutar la carga cuando se abra la página
+    document.addEventListener("DOMContentLoaded", cargarDatos);
+    async function cambiarDB(db) {
+  const res = await fetch("/set-db", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ db })
+  });
+  const data = await res.json();
+  if (data.success) {
+    alert("Base de datos cambiada a: " + data.current);
+    location.reload();
+  }
+}
+  </script>
+</body>
+</html>
+
+
