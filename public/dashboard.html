@@ -39,7 +39,6 @@
     </section>
   </main>
 
-  <!-- ✅ NOTA: agregamos type="module" para habilitar await -->
   <script type="module">
     async function cargarDatos() {
       const token = localStorage.getItem("token");
@@ -49,13 +48,11 @@
       }
 
       try {
-        // 🔹 Obtener empleados y productos al mismo tiempo
         const [empleados, productos] = await Promise.all([
           fetch("/empleados", { headers: { Authorization: "Bearer " + token } }).then(r => r.json()),
           fetch("/productos", { headers: { Authorization: "Bearer " + token } }).then(r => r.json())
         ]);
 
-        // 🔹 Mostrar empleados
         const tbodyEmp = document.querySelector("#empleados tbody");
         tbodyEmp.innerHTML = "";
         empleados.forEach(emp => {
@@ -70,7 +67,7 @@
 
           tbodyEmp.innerHTML += `
             <tr>
-              <td>${emp.id_empleado}</td>
+              <td>${emp.id_empleado || emp._id || "-"}</td>
               <td>${emp.nombre}</td>
               <td><img src="${foto}" alt="${emp.nombre}" width="60" height="60" style="border-radius:50%;"></td>
               <td>${emp.dni}</td>
@@ -79,7 +76,6 @@
             </tr>`;
         });
 
-        // 🔹 Mostrar productos
         const tbodyProd = document.querySelector("#productos tbody");
         tbodyProd.innerHTML = "";
         productos.forEach(prod => {
@@ -91,10 +87,10 @@
 
           tbodyProd.innerHTML += `
             <tr>
-              <td>${prod.id_producto}</td>
+              <td>${prod.id_producto || prod._id || "-"}</td>
               <td>${prod.nombre}</td>
               <td><img src="${imagen}" alt="${prod.nombre}" width="60" height="60"></td>
-              <td>$${Number(prod.precio).toFixed(2)}</td>
+              <td>$${Number(prod.precio || 0).toFixed(2)}</td>
               <td>${prod.categoria || "Sin categoría"}</td>
             </tr>`;
         });
@@ -105,28 +101,32 @@
       }
     }
 
-    // 🔹 Botón de logout
     document.getElementById("logout").addEventListener("click", () => {
       localStorage.removeItem("token");
       window.location.href = "/";
     });
 
-    // 🔹 Ejecutar la carga cuando se abra la página
     document.addEventListener("DOMContentLoaded", cargarDatos);
-    async function cambiarDB(db) {
-  const res = await fetch("/set-db", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ db })
-  });
-  const data = await res.json();
-  if (data.success) {
-    alert("Base de datos cambiada a: " + data.current);
-    location.reload();
-  }
-}
+
+    // ✅ Exponemos la función globalmente para los botones
+    window.cambiarDB = async function (db) {
+      const res = await fetch("/cambiarBD", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ origen: db })
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        alert("Base de datos cambiada a: " + db);
+        location.reload();
+      } else {
+        alert("Error al cambiar de base de datos: " + data.message);
+      }
+    };
   </script>
 </body>
 </html>
+
 
 
